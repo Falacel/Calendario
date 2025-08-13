@@ -1,0 +1,196 @@
+<meta charset='utf-8'/>
+
+<link rel='stylesheet' href="./styless.css"></link>
+
+<section>
+    <div></div>
+    <button id="up">👆</button>
+    <button id="down">&#128071</button>
+</section>
+
+<script>
+    const createCalendar = ({locale, year}) => {
+
+        const weekdays = [...Array(7).keys()]
+        const intlWeekDay = new Intl.DateTimeFormat(locale, 
+        {weekday: 'short'})
+
+        const el = document.querySelector("div")
+
+        document.getElementById('up').addEventListener
+        ('click', () =>{           
+           el.scrollTo({top: el.scrollTop - window.innerHeight, behavior: 'smooth'})
+        })
+
+        document.getElementById('down').addEventListener
+        ('click', () =>{           
+           el.scrollTo({top: el.scrollTop + window.innerHeight, behavior: 'smooth'})
+        })
+
+        const weekDaysNames = weekdays.map((_,weekDayIndex) => {
+            const date = new Date(2025, 8, weekDayIndex + 1)
+            const weekDayName = intlWeekDay.format(date)       
+            return weekDayName
+        })
+
+        const renderedWeekDays = weekDaysNames.map
+        (weekDayName => `<li class="day-name">${weekDayName}
+            </li>`).join("")
+
+        const months = [...Array(12).keys()]
+        const intl = new Intl.DateTimeFormat(locale, 
+        {month: 'long'})    
+    
+        const calendar = months.map(monthKey => {
+        const monthName = intl.format(new Date
+        (year, monthKey)) 
+
+        const nextMonthIndex = monthKey + 1
+        const daysOfMonth = new Date(year, 
+        nextMonthIndex, 0).getDate()
+        
+        const startsOn = new Date(year, 
+        monthKey, 1).getDay()
+        const startsOnAdjusted = (startsOn === 0) ? 7 : startsOn;
+
+        return{
+            monthName,
+            daysOfMonth,
+            startsOn : startsOnAdjusted,
+            monthKey
+        }
+        })
+
+        const html = calendar.map(({daysOfMonth, monthName, startsOn, monthKey}) => {
+        const days = [...Array(daysOfMonth).keys()]
+        
+        const firstDayAttributes = `class='first-day' style='--first-day-start: ${startsOn}'`
+        const monthAttributes = `data-year="${year}" data-month="${monthKey}"`
+
+        const renderedDays = days.map((day, index) =>
+            `<li ${index === 0 ? firstDayAttributes : ''} data-day="${day + 1}">
+                ${day + 1}</li>`).join("")
+
+        const title = `<h1>${monthName} ${year}</h1>`   
+
+        return `<div class='month' ${monthAttributes}>${title}<ol>
+            ${renderedWeekDays} ${renderedDays}</ol></div>`
+    }).join('')
+
+    document.querySelector('div').innerHTML = html
+
+    //Seleccionamos el día actual para marcarlo
+    const today = new Date()
+    const todayYear = today.getFullYear()
+    const todayMonth = today.getMonth()
+    const todayDate = today.getDate()
+
+    const currentMonthDiv = document.querySelector(`.month[data-year="${todayYear}"][data-month="${todayMonth}"]`)
+    if(currentMonthDiv) {
+        const dayLi = currentMonthDiv.querySelector(`li[data-day="${todayDate}"]`)
+        if(dayLi) {
+            dayLi.classList.add('today')
+        }
+    }
+
+ }    
+    createCalendar({year: 2025, locale: "es"})
+
+    //Mes actual
+    const today = new Date()
+    const currentMonthDiv = document.querySelector(
+        `.month[data-year="${today.getFullYear()}"][data-month="${today.getMonth()}"]`
+    )
+
+    if(currentMonthDiv){
+        currentMonthDiv.scrollIntoView({behavior:"smooth", block:"start"})
+    }
+
+    // Cargar notas guardadas
+    const notesKey = "calendarNotes2025_multi"
+    let notes = JSON.parse(localStorage.getItem(notesKey)) || {}
+
+    function renderNotesInDay(li, noteArray) {
+     // Quita contenedor viejo si existe
+    let notesContainer = li.querySelector(".notes-container")
+    if (!notesContainer) {
+        notesContainer = document.createElement("div")
+        notesContainer.classList.add("notes-container")
+        li.appendChild(notesContainer)
+    }
+
+    // Limpiar notas y volver a ponerlas
+    notesContainer.innerHTML = ""
+    noteArray.forEach(n => {
+        const span = document.createElement("span")
+        span.classList.add("note")
+        span.title = n;
+        span.textContent = n;
+        notesContainer.appendChild(span)
+    })
+
+    li.classList.add("has-note")
+    }
+
+    // Mostrar notas existentes al cargar
+    Object.keys(notes).forEach(dateKey => {
+    const [y, m, d] = dateKey.split("-")
+    const li = document.querySelector(
+        `.month[data-year="${y}"][data-month="${parseInt(m)}"] li[data-day="${parseInt(d)}"]`
+    )
+    if (li) {
+        renderNotesInDay(li, notes[dateKey])
+    }
+    })
+
+    document.querySelectorAll("li[data-day]").forEach(li => {
+    // Añadir nota con clic izquierdo
+    li.addEventListener("click", () => {
+        const year = li.closest(".month").dataset.year
+        const month = li.closest(".month").dataset.month
+        const day = li.dataset.day
+
+        const dateKey = `${year}-${month}-${day}`
+        const newNote = prompt("Escribe una nueva nota para este día:")
+        if (newNote && newNote.trim()) {
+        if (!notes[dateKey]) notes[dateKey] = []
+        notes[dateKey].push(newNote.trim())
+        renderNotesInDay(li, notes[dateKey])
+        localStorage.setItem(notesKey, JSON.stringify(notes))
+        }
+    })
+
+    // Borrar nota individual con clic derecho
+    li.addEventListener("contextmenu", (e) => {
+        e.preventDefault()
+        const year = li.closest(".month").dataset.year
+        const month = li.closest(".month").dataset.month
+        const day = li.dataset.day
+        const dateKey = `${year}-${month}-${day}`
+
+        if (notes[dateKey] && notes[dateKey].length) {
+        const noteList = notes[dateKey]
+            .map((n, i) => `${i + 1}. ${n}`)
+            .join("\n")
+
+        const choice = prompt(
+            `Notas del ${day}/${parseInt(month)+1}/${year}:\n${noteList}\n\nEscribe el número de la nota a borrar:`
+        )
+
+        const index = parseInt(choice) - 1;
+        if (!isNaN(index) && index >= 0 && index < notes[dateKey].length) {
+            notes[dateKey].splice(index, 1)
+            if (notes[dateKey].length) {
+            renderNotesInDay(li, notes[dateKey])
+            } else {
+            delete notes[dateKey];
+            li.innerHTML = day
+            li.classList.remove("has-note")
+            }
+            localStorage.setItem(notesKey, JSON.stringify(notes))
+        }
+        }
+    })
+    })
+        
+</script>
