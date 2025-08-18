@@ -143,6 +143,21 @@
     }
     })
 
+    //Mostrar notas al pasar el raton
+    document.addEventListener("mouseover", (e) => {
+        if (e.target.matches("li[data-day]")) {
+            const li = e.target
+            const year = li.closest(".month").dataset.year
+            const month = li.closest(".month").dataset.month
+            const day = li.dataset.day
+            const dateKey = `${year}-${month}-${day}`
+
+            if (notes[dateKey] && notes[dateKey].length) {
+                li.title = notes[dateKey].join("\n") 
+            }
+        }
+    })
+
     document.querySelectorAll("li[data-day]").forEach(li => {
     // Añadir nota con clic izquierdo
     li.addEventListener("click", () => {
